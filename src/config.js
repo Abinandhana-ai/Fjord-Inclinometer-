@@ -48,8 +48,19 @@ export const CONFIG = Object.freeze({
   INPUT: {
     LEFT_KEYS: ["ArrowLeft", "KeyA"],
     RIGHT_KEYS: ["ArrowRight", "KeyD"],
+    UP_KEYS: ["ArrowUp", "KeyW"],
+    DOWN_KEYS: ["ArrowDown", "KeyS"],
     DAMPEN_KEYS: ["Space"],
     PAUSE_KEYS: ["KeyP", "Escape"],
+  },
+  PLAYER: {
+    ACCEL: 520,
+    DRAG: 3.2,
+    MAX_SPEED: 210,
+    TURN_SPEED: 7.5,
+    MARGIN_X: 46,
+    WATER_TOP_PAD: 28,
+    WATER_BOTTOM_PAD: 34,
   },
   THEME: {
     SKY_TOP: "#081826",

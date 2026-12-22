@@ -8,6 +8,8 @@ export class InputManager {
     this.state = {
       left: false,
       right: false,
+      up: false,
+      down: false,
     };
     this.onDampen = onDampen || (() => {});
     this.onPause = onPause || (() => {});
@@ -24,6 +26,10 @@ export class InputManager {
         this.state.left = true;
       } else if (CONFIG.INPUT.RIGHT_KEYS.includes(e.code)) {
         this.state.right = true;
+      } else if (CONFIG.INPUT.UP_KEYS.includes(e.code)) {
+        this.state.up = true;
+      } else if (CONFIG.INPUT.DOWN_KEYS.includes(e.code)) {
+        this.state.down = true;
       } else if (CONFIG.INPUT.DAMPEN_KEYS.includes(e.code)) {
         if (!e.repeat) {
           e.preventDefault();
@@ -41,12 +47,18 @@ export class InputManager {
         this.state.left = false;
       } else if (CONFIG.INPUT.RIGHT_KEYS.includes(e.code)) {
         this.state.right = false;
+      } else if (CONFIG.INPUT.UP_KEYS.includes(e.code)) {
+        this.state.up = false;
+      } else if (CONFIG.INPUT.DOWN_KEYS.includes(e.code)) {
+        this.state.down = false;
       }
     };
 
     const onBlur = () => {
       this.state.left = false;
       this.state.right = false;
+      this.state.up = false;
+      this.state.down = false;
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -84,6 +96,8 @@ export class InputManager {
 
     bindHold(this.buttons.left, "left");
     bindHold(this.buttons.right, "right");
+    bindHold(this.buttons.up, "up");
+    bindHold(this.buttons.down, "down");
 
     if (this.buttons.dampen) {
       const onClick = () => this.onDampen();

@@ -92,6 +92,8 @@ const input = new InputManager({
   buttons: {
     left: document.getElementById("btn-left"),
     right: document.getElementById("btn-right"),
+    up: document.getElementById("btn-up"),
+    down: document.getElementById("btn-down"),
     dampen: document.getElementById("btn-dampen"),
   },
 });

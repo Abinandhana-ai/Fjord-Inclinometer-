@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { PlayerBoat } from "./player.js";
 
 /**
  * Core game loop and state machine for G1073 Fjord Inclinometer.
@@ -8,11 +9,13 @@ export class GameEngine {
     this.renderer = renderer;
     this.input = input;
     this.onStateChange = onStateChange || (() => {});
+    this.player = new PlayerBoat();
 
     this.state = {
       mode: CONFIG.STATES.MENU,
       elapsed: 0,
       fps: 0,
+      player: this.player,
     };
 
     this._rafId = null;
@@ -48,6 +51,7 @@ export class GameEngine {
   startGame() {
     this.state.mode = CONFIG.STATES.RUNNING;
     this.state.elapsed = 0;
+    this.player.reset();
     this.onStateChange(this.state);
   }
 
@@ -64,6 +68,7 @@ export class GameEngine {
   _update(dt) {
     if (this.state.mode === CONFIG.STATES.RUNNING) {
       this.state.elapsed += dt;
+      this.player.update(dt, this.input.getState());
     }
   }
 

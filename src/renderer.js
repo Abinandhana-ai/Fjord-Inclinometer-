@@ -28,7 +28,8 @@ export class Renderer {
 
     this.environment.render(this.ctx, timeSec);
 
-    if (state.mode !== CONFIG.STATES.MENU) {
+    if (state.mode !== CONFIG.STATES.MENU && state.player) {
+      state.player.render(this.ctx, timeSec);
       this._drawFoundationStatus(this.ctx, state, inputState);
     }
   }
