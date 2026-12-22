@@ -431,3 +431,60 @@ kbd {
     font-size: 0.78rem;
   }
 }
+
+.level-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 20px;
+  text-align: left;
+}
+
+.level-card {
+  width: 100%;
+  background: rgba(7, 19, 29, 0.72);
+  border: 1px solid var(--border-ice);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.level-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(45, 212, 191, 0.5);
+  background: rgba(16, 40, 58, 0.85);
+}
+
+.level-card.selected {
+  border-color: var(--accent-teal);
+  background: rgba(45, 212, 191, 0.14);
+}
+
+.level-card-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.level-card-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.level-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(45, 212, 191, 0.16);
+  color: var(--accent-teal);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  white-space: nowrap;
+}

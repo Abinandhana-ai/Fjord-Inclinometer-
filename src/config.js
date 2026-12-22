@@ -25,6 +25,26 @@ export const CONFIG = Object.freeze({
       dampenerCooldownSec: 3.5,
     },
   },
+  LEVELS: [
+    {
+      id: 1,
+      name: "Calm Fjord",
+      difficulty: "EASY",
+      description: "Gentle Arctic swells and steady ballast response.",
+    },
+    {
+      id: 2,
+      name: "Glacial Swell",
+      difficulty: "MEDIUM",
+      description: "Stronger cross-currents and heavier ice-core cargo.",
+    },
+    {
+      id: 3,
+      name: "Arctic Gale",
+      difficulty: "HARD",
+      description: "Relentless fjord storms and rapid crate shifts.",
+    },
+  ],
   INPUT: {
     LEFT_KEYS: ["ArrowLeft", "KeyA"],
     RIGHT_KEYS: ["ArrowRight", "KeyD"],

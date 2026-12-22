@@ -12,8 +12,13 @@ const statusNote = document.getElementById("status-note");
 
 // Menu panels & buttons
 const menuHome = document.getElementById("menu-home");
+const menuLevels = document.getElementById("menu-levels");
 const menuHowTo = document.getElementById("menu-howto");
 const menuSound = document.getElementById("menu-sound");
+const levelSelectBtn = document.getElementById("level-select-btn");
+const selectedLevelLabel = document.getElementById("selected-level-label");
+const levelList = document.getElementById("level-list");
+const levelsBackBtn = document.getElementById("levels-back-btn");
 const howToPlayBtn = document.getElementById("how-to-play-btn");
 const soundSettingsBtn = document.getElementById("sound-settings-btn");
 const howToBackBtn = document.getElementById("howto-back-btn");
@@ -24,13 +29,41 @@ const soundVolumeValue = document.getElementById("sound-volume-value");
 
 const renderer = new Renderer(canvas);
 const sound = new SoundManager();
+let selectedLevel = CONFIG.LEVELS[0];
 
 function showMenuPanel(panel) {
   menuHome.classList.add("hidden");
+  menuLevels.classList.add("hidden");
   menuHowTo.classList.add("hidden");
   menuSound.classList.add("hidden");
   panel.classList.remove("hidden");
 }
+
+function renderLevelList() {
+  levelList.innerHTML = "";
+  for (const level of CONFIG.LEVELS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `level-card${level.id === selectedLevel.id ? " selected" : ""}`;
+    btn.dataset.levelId = String(level.id);
+    btn.innerHTML = `
+      <div>
+        <div class="level-card-title">${level.id}. ${level.name}</div>
+        <div class="level-card-desc">${level.description}</div>
+      </div>
+      <span class="level-badge">${level.difficulty}</span>
+    `;
+    btn.addEventListener("click", () => {
+      sound.playClick();
+      selectedLevel = level;
+      selectedLevelLabel.textContent = `${level.id}. ${level.name}`;
+      renderLevelList();
+    });
+    levelList.appendChild(btn);
+  }
+}
+
+renderLevelList();
 
 function syncSoundUI() {
   soundToggleBtn.textContent = sound.enabled ? "ON" : "OFF";
@@ -79,6 +112,16 @@ engine = new GameEngine({
 startBtn.addEventListener("click", () => {
   sound.playStart();
   engine.startGame();
+});
+
+levelSelectBtn.addEventListener("click", () => {
+  sound.playClick();
+  showMenuPanel(menuLevels);
+});
+
+levelsBackBtn.addEventListener("click", () => {
+  sound.playClick();
+  showMenuPanel(menuHome);
 });
 
 howToPlayBtn.addEventListener("click", () => {

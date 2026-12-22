@@ -83,9 +83,17 @@
           </p>
           <div class="menu-actions">
             <button id="start-btn" class="primary-btn menu-btn" type="button">Play</button>
+            <button id="level-select-btn" class="secondary-btn menu-btn" type="button">Level Select · <span id="selected-level-label">1. Calm Fjord</span></button>
             <button id="how-to-play-btn" class="secondary-btn menu-btn" type="button">How to Play</button>
             <button id="sound-settings-btn" class="secondary-btn menu-btn" type="button">Sound Settings</button>
           </div>
+        </div>
+
+        <div id="menu-levels" class="overlay-card menu-card hidden" role="dialog" aria-labelledby="levels-title">
+          <div class="overlay-tag">EXPEDITION ROUTES</div>
+          <h2 id="levels-title">Select Level</h2>
+          <div id="level-list" class="level-list"></div>
+          <button id="levels-back-btn" class="secondary-btn menu-btn" type="button">Back to Menu</button>
         </div>
 
         <div id="menu-howto" class="overlay-card menu-card hidden" role="dialog" aria-labelledby="howto-title">
