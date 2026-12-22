@@ -68,7 +68,7 @@ export class GameEngine {
   _update(dt) {
     if (this.state.mode === CONFIG.STATES.RUNNING) {
       this.state.elapsed += dt;
-      this.player.update(dt, this.input.getState());
+      this.player.update(dt, this.input.getState(), this.state.elapsed);
     }
   }
 

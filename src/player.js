@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js";
 
 /**
- * Player expedition boat for Level 1 (Calm Fjord) navigation.
+ * Player expedition boat for Level 1 (Calm Fjord) navigation with water physics.
  */
 export class PlayerBoat {
   constructor() {
@@ -15,11 +15,14 @@ export class PlayerBoat {
     this.vy = 0;
     this.angle = 0;
     this.speed = 0;
+    this._ripples = [];
+    this._rippleTimer = 0;
   }
 
-  update(dt, inputState) {
+  update(dt, inputState, timeSec = 0) {
     const { ACCEL, DRAG, MAX_SPEED, TURN_SPEED, MARGIN_X, WATER_TOP_PAD, WATER_BOTTOM_PAD } =
       CONFIG.PLAYER;
+    const { CURRENT_X, CURRENT_Y } = CONFIG.WATER;
 
     let ax = 0;
     let ay = 0;
@@ -34,10 +37,12 @@ export class PlayerBoat {
       ay = (ay / len) * ACCEL;
     }
 
-    this.vx += ax * dt;
-    this.vy += ay * dt;
+    // Apply player thrust + subtle fjord current force
+    const currentWave = Math.sin(timeSec * 0.7 + this.y * 0.01) * 0.35 + 0.85;
+    this.vx += (ax + CURRENT_X * currentWave) * dt;
+    this.vy += (ay + CURRENT_Y * Math.cos(timeSec * 0.5)) * dt;
 
-    // Water drag / deceleration
+    // Realistic water drag / drifting when controls are released
     const dragFactor = Math.max(0, 1 - DRAG * dt);
     this.vx *= dragFactor;
     this.vy *= dragFactor;
@@ -55,12 +60,30 @@ export class PlayerBoat {
     this.y += this.vy * dt;
 
     // Smooth turning toward movement direction
-    if (this.speed > 8) {
+    if (this.speed > 10) {
       const targetAngle = Math.atan2(this.vy, this.vx);
       let diff = targetAngle - this.angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.angle += diff * Math.min(1, TURN_SPEED * dt);
+    }
+
+    // Spawn wake ripples when moving
+    this._rippleTimer -= dt;
+    if (this.speed > 22 && this._rippleTimer <= 0) {
+      const sternX = this.x - Math.cos(this.angle) * 22;
+      const sternY = this.y - Math.sin(this.angle) * 22;
+      this._ripples.push({ x: sternX, y: sternY, r: 4, alpha: 0.35 });
+      this._rippleTimer = 0.14;
+    }
+
+    for (let i = this._ripples.length - 1; i >= 0; i--) {
+      const rip = this._ripples[i];
+      rip.r += 24 * dt;
+      rip.alpha -= 0.42 * dt;
+      if (rip.alpha <= 0) {
+        this._ripples.splice(i, 1);
+      }
     }
 
     // Keep boat within playable fjord water boundaries
@@ -88,23 +111,35 @@ export class PlayerBoat {
   }
 
   render(ctx, timeSec) {
-    const bobY = Math.sin(timeSec * 2.4 + this.x * 0.02) * 2.5;
-    const bobTilt = Math.sin(timeSec * 1.8) * 0.03;
+    // Render expanding water ripples behind the boat
+    ctx.save();
+    for (const rip of this._ripples) {
+      ctx.strokeStyle = `rgba(186, 230, 253, ${rip.alpha})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(rip.x, rip.y, rip.r * 1.3, rip.r * 0.65, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const { WAVE_AMP_Y, WAVE_TILT_AMP } = CONFIG.WATER;
+    const bobY = Math.sin(timeSec * 2.4 + this.x * 0.018) * WAVE_AMP_Y;
+    const bobTilt = Math.sin(timeSec * 1.8 + this.y * 0.01) * WAVE_TILT_AMP;
 
     ctx.save();
     ctx.translate(this.x, this.y + bobY);
     ctx.rotate(this.angle + bobTilt);
 
-    // Subtle wake ripples when moving
-    if (this.speed > 12) {
-      const wakeAlpha = Math.min(0.4, (this.speed / CONFIG.PLAYER.MAX_SPEED) * 0.4);
+    // Bow wake lines when moving
+    if (this.speed > 14) {
+      const wakeAlpha = Math.min(0.45, (this.speed / CONFIG.PLAYER.MAX_SPEED) * 0.45);
       ctx.strokeStyle = `rgba(186, 230, 253, ${wakeAlpha})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-22, -6);
-      ctx.lineTo(-42 - (this.speed / 25), -14);
+      ctx.lineTo(-42 - this.speed / 22, -15);
       ctx.moveTo(-22, 6);
-      ctx.lineTo(-42 - (this.speed / 25), 14);
+      ctx.lineTo(-42 - this.speed / 22, 15);
       ctx.stroke();
     }
 

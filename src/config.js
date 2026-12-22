@@ -55,12 +55,18 @@ export const CONFIG = Object.freeze({
   },
   PLAYER: {
     ACCEL: 520,
-    DRAG: 3.2,
+    DRAG: 1.85,
     MAX_SPEED: 210,
     TURN_SPEED: 7.5,
     MARGIN_X: 46,
     WATER_TOP_PAD: 28,
     WATER_BOTTOM_PAD: 34,
+  },
+  WATER: {
+    CURRENT_X: 16,
+    CURRENT_Y: 4,
+    WAVE_AMP_Y: 3.2,
+    WAVE_TILT_AMP: 0.045,
   },
   THEME: {
     SKY_TOP: "#081826",

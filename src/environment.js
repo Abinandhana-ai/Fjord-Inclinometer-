@@ -177,6 +177,20 @@ export class FjordEnvironment {
       }
       ctx.stroke();
     }
+
+    // Smooth animated water currents
+    ctx.save();
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.14)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const y = horizonY + 46 + i * 34;
+      const offset = ((timeSec * (26 + i * 4) + i * 190) % (width + 220)) - 110;
+      ctx.beginPath();
+      ctx.moveTo(offset, y);
+      ctx.quadraticCurveTo(offset + 45, y + Math.sin(timeSec + i) * 4, offset + 90, y);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   _drawIceFormations(ctx, width, horizonY, timeSec) {
