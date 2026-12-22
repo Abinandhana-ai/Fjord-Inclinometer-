@@ -73,21 +73,49 @@
         </div>
       </aside>
 
-      <!-- Start / Game Over / Victory Overlay -->
+      <!-- Main Menu / How to Play / Sound Settings Overlay -->
       <div id="overlay" class="overlay">
-        <div class="overlay-card">
-          <div class="overlay-tag">ARCTIC EXPEDITION · EASY DIFFICULTY</div>
-          <h2 id="overlay-title">Fjord Inclinometer</h2>
-          <p id="overlay-desc">
-            Keep the glacier floe balanced within the <strong>±18° safe zone</strong> for <strong>60 seconds</strong>
-            while fjord swells and shifting ice-core crates test your equilibrium.
+        <div id="menu-home" class="overlay-card menu-card">
+          <div class="overlay-tag">ARCTIC EXPEDITION · SIMULATION</div>
+          <h2 id="overlay-title" class="menu-title">G1073: Fjord Inclinometer</h2>
+          <p id="overlay-desc" class="menu-subtitle">
+            Balance the glacier floe within the <strong>±18° safe zone</strong> against Arctic swells and shifting ice-core cargo.
+          </p>
+          <div class="menu-actions">
+            <button id="start-btn" class="primary-btn menu-btn" type="button">Play</button>
+            <button id="how-to-play-btn" class="secondary-btn menu-btn" type="button">How to Play</button>
+            <button id="sound-settings-btn" class="secondary-btn menu-btn" type="button">Sound Settings</button>
+          </div>
+        </div>
+
+        <div id="menu-howto" class="overlay-card menu-card hidden" role="dialog" aria-labelledby="howto-title">
+          <div class="overlay-tag">EXPEDITION BRIEFING</div>
+          <h2 id="howto-title">How to Play</h2>
+          <p>
+            Keep the inclinometer needle inside the <strong>±18° safe zone</strong>. Shift the ballast sled toward the high side to counter fjord waves and drifting crates.
           </p>
           <div class="controls-grid">
             <div class="control-item"><kbd>A</kbd> / <kbd>←</kbd><span>Shift Ballast Left</span></div>
             <div class="control-item"><kbd>D</kbd> / <kbd>→</kbd><span>Shift Ballast Right</span></div>
             <div class="control-item"><kbd>SPACE</kbd><span>Pulse Dampener</span></div>
           </div>
-          <button id="start-btn" class="primary-btn">Launch Simulation</button>
+          <button id="howto-back-btn" class="secondary-btn menu-btn" type="button">Back to Menu</button>
+        </div>
+
+        <div id="menu-sound" class="overlay-card menu-card hidden" role="dialog" aria-labelledby="sound-title">
+          <div class="overlay-tag">AUDIO CONFIGURATION</div>
+          <h2 id="sound-title">Sound Settings</h2>
+          <div class="settings-list">
+            <div class="setting-row">
+              <span>Master Sound</span>
+              <button id="sound-toggle-btn" class="toggle-btn" type="button" aria-pressed="true">ON</button>
+            </div>
+            <div class="setting-row">
+              <label for="sound-volume-slider">Volume <span id="sound-volume-value">70%</span></label>
+              <input id="sound-volume-slider" type="range" min="0" max="100" value="70" />
+            </div>
+          </div>
+          <button id="sound-back-btn" class="secondary-btn menu-btn" type="button">Back to Menu</button>
         </div>
       </div>
     </main>
