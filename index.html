@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fjord Inclinometer — Glacier-Floe Simulation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-badge">EASY MODE</span>
+        <h1>Fjord Inclinometer</h1>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-card">
+          <span class="metric-label">TILT ANGLE</span>
+          <span id="tilt-readout" class="metric-value">0.0°</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">STABILITY</span>
+          <span id="stability-readout" class="metric-value">100%</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">SURVIVAL</span>
+          <span id="timer-readout" class="metric-value">00:00 / 01:00</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">SCORE</span>
+          <span id="score-readout" class="metric-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="fjord-canvas" width="1100" height="620" aria-label="Fjord Inclinometer Simulation"></canvas>
+
+      <!-- Live Inclinometer Instrument Overlay -->
+      <aside class="inclinometer-panel" aria-label="Inclinometer Instrument">
+        <div class="panel-title">INCLINOMETER</div>
+        <div class="dial-container">
+          <svg viewBox="0 0 180 110" class="dial-svg">
+            <!-- Safe zone arc (-18° to +18°) -->
+            <path d="M 30 95 A 60 60 0 0 1 150 95" fill="none" stroke="#1e3a4c" stroke-width="12" stroke-linecap="round" />
+            <path d="M 55 48 A 60 60 0 0 1 125 48" fill="none" stroke="#2dd4bf" stroke-width="12" stroke-linecap="round" opacity="0.85" />
+            <!-- Tick marks -->
+            <line x1="90" y1="26" x2="90" y2="38" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="42" y1="62" x2="50" y2="68" stroke="#f87171" stroke-width="2" />
+            <line x1="138" y1="62" x2="130" y2="68" stroke="#f87171" stroke-width="2" />
+            <!-- Needle -->
+            <g id="dial-needle" transform="rotate(0 90 95)">
+              <line x1="90" y1="95" x2="90" y2="34" stroke="#facc15" stroke-width="3" stroke-linecap="round" />
+              <circle cx="90" cy="95" r="5" fill="#facc15" />
+            </g>
+          </svg>
+          <div class="dial-limits">
+            <span>-18°</span>
+            <span>SAFE</span>
+            <span>+18°</span>
+          </div>
+        </div>
+
+        <div class="dampener-meter">
+          <div class="dampener-header">
+            <span>DAMPENER [SPACE]</span>
+            <span id="dampener-status">READY</span>
+          </div>
+          <div class="progress-track">
+            <div id="dampener-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Start / Game Over / Victory Overlay -->
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <div class="overlay-tag">ARCTIC EXPEDITION · EASY DIFFICULTY</div>
+          <h2 id="overlay-title">Fjord Inclinometer</h2>
+          <p id="overlay-desc">
+            Keep the glacier floe balanced within the <strong>±18° safe zone</strong> for <strong>60 seconds</strong>
+            while fjord swells and shifting ice-core crates test your equilibrium.
+          </p>
+          <div class="controls-grid">
+            <div class="control-item"><kbd>A</kbd> / <kbd>←</kbd><span>Shift Ballast Left</span></div>
+            <div class="control-item"><kbd>D</kbd> / <kbd>→</kbd><span>Shift Ballast Right</span></div>
+            <div class="control-item"><kbd>SPACE</kbd><span>Pulse Dampener</span></div>
+          </div>
+          <button id="start-btn" class="primary-btn">Launch Simulation</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <div class="touch-controls">
+        <button id="btn-left" class="ctrl-btn" type="button">◀ Shift Left (A)</button>
+        <button id="btn-dampen" class="ctrl-btn accent" type="button">Stabilize (Space)</button>
+        <button id="btn-right" class="ctrl-btn" type="button">Shift Right (D) ▶</button>
+      </div>
+      <div class="status-note" id="status-note">
+        Tip: Watch the inclinometer needle and move the ballast sled toward the high side.
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
