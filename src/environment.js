@@ -25,6 +25,19 @@ export class FjordEnvironment {
     ];
   }
 
+  /**
+   * Returns local wave height (px) and horizontal slope at (x, y, timeSec).
+   */
+  getWaveSample(x, y, timeSec) {
+    const primary = Math.sin(x * 0.014 + timeSec * 1.65 + y * 0.004);
+    const secondary = Math.cos(x * 0.025 - timeSec * 1.15) * 0.45;
+    const height = (primary + secondary) * CONFIG.WATER.WAVE_AMP_Y;
+    const slopeX =
+      Math.cos(x * 0.014 + timeSec * 1.65 + y * 0.004) * 0.014 -
+      Math.sin(x * 0.025 - timeSec * 1.15) * 0.025 * 0.45;
+    return { height, slopeX };
+  }
+
   render(ctx, timeSec) {
     const { width, height, horizonY } = this;
 
@@ -196,7 +209,8 @@ export class FjordEnvironment {
   _drawIceFormations(ctx, width, horizonY, timeSec) {
     for (const berg of this._icebergs) {
       const x = ((berg.x + timeSec * berg.speed) % (width + 180)) - 90;
-      const y = horizonY + 18;
+      const wave = this.getWaveSample(x, horizonY + 18, timeSec);
+      const y = horizonY + 18 + wave.height * 0.45;
       const s = berg.scale;
 
       ctx.save();

@@ -17,9 +17,11 @@ export class PlayerBoat {
     this.speed = 0;
     this._ripples = [];
     this._rippleTimer = 0;
+    this._waveHeave = 0;
+    this._waveTilt = 0;
   }
 
-  update(dt, inputState, timeSec = 0) {
+  update(dt, inputState, timeSec = 0, env = null) {
     const { ACCEL, DRAG, MAX_SPEED, TURN_SPEED, MARGIN_X, WATER_TOP_PAD, WATER_BOTTOM_PAD } =
       CONFIG.PLAYER;
     const { CURRENT_X, CURRENT_Y } = CONFIG.WATER;
@@ -37,9 +39,20 @@ export class PlayerBoat {
       ay = (ay / len) * ACCEL;
     }
 
-    // Apply player thrust + subtle fjord current force
+    // Apply player thrust + subtle fjord current force + wave-slope interaction
     const currentWave = Math.sin(timeSec * 0.7 + this.y * 0.01) * 0.35 + 0.85;
-    this.vx += (ax + CURRENT_X * currentWave) * dt;
+    const waveSample = env
+      ? env.getWaveSample(this.x, this.y, timeSec)
+      : {
+          height: Math.sin(timeSec * 2.4 + this.x * 0.018) * CONFIG.WATER.WAVE_AMP_Y,
+          slopeX: 0,
+        };
+
+    this._waveHeave += (waveSample.height - this._waveHeave) * Math.min(1, 8 * dt);
+    const targetTilt = waveSample.slopeX * 2.4 + Math.sin(timeSec * 1.8 + this.y * 0.01) * CONFIG.WATER.WAVE_TILT_AMP;
+    this._waveTilt += (targetTilt - this._waveTilt) * Math.min(1, 8 * dt);
+
+    this.vx += (ax + CURRENT_X * currentWave + waveSample.slopeX * 140) * dt;
     this.vy += (ay + CURRENT_Y * Math.cos(timeSec * 0.5)) * dt;
 
     // Realistic water drag / drifting when controls are released
@@ -122,9 +135,8 @@ export class PlayerBoat {
     }
     ctx.restore();
 
-    const { WAVE_AMP_Y, WAVE_TILT_AMP } = CONFIG.WATER;
-    const bobY = Math.sin(timeSec * 2.4 + this.x * 0.018) * WAVE_AMP_Y;
-    const bobTilt = Math.sin(timeSec * 1.8 + this.y * 0.01) * WAVE_TILT_AMP;
+    const bobY = this._waveHeave;
+    const bobTilt = this._waveTilt;
 
     ctx.save();
     ctx.translate(this.x, this.y + bobY);
