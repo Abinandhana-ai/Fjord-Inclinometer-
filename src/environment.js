@@ -20,9 +20,25 @@ export class FjordEnvironment {
     }));
 
     this._icebergs = [
-      { x: 110, scale: 0.85, speed: 4 },
-      { x: 890, scale: 1.05, speed: -3 },
+      { x: 180, y: this.horizonY + 85, scale: 0.85, speed: 4, radius: 34 },
+      { x: 860, y: this.horizonY + 125, scale: 1.0, speed: -3, radius: 40 },
     ];
+  }
+
+  /**
+   * Returns active solid iceberg obstacles with world positions and radii.
+   */
+  getObstacles(timeSec) {
+    return this._icebergs.map((berg) => {
+      const x = ((berg.x + timeSec * berg.speed) % (this.width + 180)) - 90;
+      const wave = this.getWaveSample(x, berg.y, timeSec);
+      return {
+        x,
+        y: berg.y + wave.height * 0.45 - 10,
+        radius: berg.radius,
+        scale: berg.scale,
+      };
+    });
   }
 
   /**
@@ -207,11 +223,8 @@ export class FjordEnvironment {
   }
 
   _drawIceFormations(ctx, width, horizonY, timeSec) {
-    for (const berg of this._icebergs) {
-      const x = ((berg.x + timeSec * berg.speed) % (width + 180)) - 90;
-      const wave = this.getWaveSample(x, horizonY + 18, timeSec);
-      const y = horizonY + 18 + wave.height * 0.45;
-      const s = berg.scale;
+    for (const berg of this.getObstacles(timeSec)) {
+      const { x, y, scale: s } = berg;
 
       ctx.save();
       ctx.translate(x, y);

@@ -19,6 +19,7 @@ export class PlayerBoat {
     this._rippleTimer = 0;
     this._waveHeave = 0;
     this._waveTilt = 0;
+    this.collisionFlash = 0;
   }
 
   update(dt, inputState, timeSec = 0, env = null) {
@@ -99,6 +100,35 @@ export class PlayerBoat {
       }
     }
 
+    if (this.collisionFlash > 0) {
+      this.collisionFlash = Math.max(0, this.collisionFlash - dt * 2.5);
+    }
+
+    // Solid iceberg collision detection & smooth resolution
+    if (env && typeof env.getObstacles === "function") {
+      const boatRadius = CONFIG.PLAYER.RADIUS;
+      for (const obs of env.getObstacles(timeSec)) {
+        const dx = this.x - obs.x;
+        const dy = this.y - obs.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = boatRadius + obs.radius;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = minDist - dist;
+          this.x += nx * overlap;
+          this.y += ny * overlap;
+
+          const vn = this.vx * nx + this.vy * ny;
+          if (vn < 0) {
+            this.vx -= 1.35 * vn * nx;
+            this.vy -= 1.35 * vn * ny;
+            this.collisionFlash = 1;
+          }
+        }
+      }
+    }
+
     // Keep boat within playable fjord water boundaries
     const minX = MARGIN_X;
     const maxX = CONFIG.CANVAS.WIDTH - MARGIN_X;
@@ -156,8 +186,8 @@ export class PlayerBoat {
     }
 
     // Boat hull
-    ctx.fillStyle = "#e2e8f0";
-    ctx.strokeStyle = "#0f172a";
+    ctx.fillStyle = this.collisionFlash > 0.1 ? "#fecaca" : "#e2e8f0";
+    ctx.strokeStyle = this.collisionFlash > 0.1 ? "#f87171" : "#0f172a";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(28, 0);

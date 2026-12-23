@@ -34,11 +34,14 @@ export class NavigationHUD {
     const cardinal = CARDINALS[cardinalIdx];
 
     const isSteering = inputState.left || inputState.right || inputState.up || inputState.down;
-    const navStatus = isSteering
-      ? "STEERING"
-      : this._displaySpeed > 14
-      ? "DRIFTING"
-      : "HOLDING";
+    const navStatus =
+      player.collisionFlash > 0.15
+        ? "ICE CONTACT"
+        : isSteering
+        ? "STEERING"
+        : this._displaySpeed > 14
+        ? "DRIFTING"
+        : "HOLDING";
 
     ctx.save();
 
