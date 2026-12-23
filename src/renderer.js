@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { FjordEnvironment } from "./environment.js";
+import { NavigationHUD } from "./hud.js";
 
 /**
  * Canvas 2D renderer for G1073 Fjord Inclinometer.
@@ -11,6 +12,7 @@ export class Renderer {
     this.width = CONFIG.CANVAS.WIDTH;
     this.height = CONFIG.CANVAS.HEIGHT;
     this.environment = new FjordEnvironment(this.width, this.height);
+    this.hud = new NavigationHUD();
     this._bgTime = 0;
     this.resize();
   }
@@ -30,7 +32,7 @@ export class Renderer {
 
     if (state.mode !== CONFIG.STATES.MENU && state.player) {
       state.player.render(this.ctx, timeSec);
-      this._drawFoundationStatus(this.ctx, state, inputState);
+      this.hud.render(this.ctx, state, inputState);
     }
   }
 
