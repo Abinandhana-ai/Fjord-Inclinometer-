@@ -95,7 +95,12 @@ export class NavigationHUD {
 
     // Telemetry text
     ctx.textAlign = "left";
-    ctx.fillStyle = CONFIG.THEME.ACCENT_TEAL;
+    ctx.fillStyle =
+      navStatus === "ICE CONTACT"
+        ? "#f87171"
+        : navStatus === "STEERING"
+        ? CONFIG.THEME.ACCENT_GOLD
+        : CONFIG.THEME.ACCENT_TEAL;
     ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText(`NAV · ${navStatus}`, 96, 35);
 

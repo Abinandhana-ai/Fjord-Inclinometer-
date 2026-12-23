@@ -17,6 +17,7 @@ export class PlayerBoat {
     this.speed = 0;
     this._ripples = [];
     this._rippleTimer = 0;
+    this._particles = [];
     this._waveHeave = 0;
     this._waveTilt = 0;
     this.collisionFlash = 0;
@@ -100,6 +101,31 @@ export class PlayerBoat {
       }
     }
 
+    // Subtle bow spray when accelerating
+    if ((ax !== 0 || ay !== 0) && this.speed > 40 && this._particles.length < 24 && Math.random() < 0.35) {
+      const bowX = this.x + Math.cos(this.angle) * 24;
+      const bowY = this.y + Math.sin(this.angle) * 24;
+      this._particles.push({
+        x: bowX,
+        y: bowY,
+        vx: -this.vx * 0.25 + (Math.random() - 0.5) * 30,
+        vy: -this.vy * 0.25 + (Math.random() - 0.5) * 30,
+        r: 1.5 + Math.random() * 1.5,
+        alpha: 0.65,
+        color: "224, 242, 254",
+      });
+    }
+
+    for (let i = this._particles.length - 1; i >= 0; i--) {
+      const p = this._particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.alpha -= 1.4 * dt;
+      if (p.alpha <= 0) {
+        this._particles.splice(i, 1);
+      }
+    }
+
     if (this.collisionFlash > 0) {
       this.collisionFlash = Math.max(0, this.collisionFlash - dt * 2.5);
     }
@@ -124,6 +150,19 @@ export class PlayerBoat {
             this.vx -= 1.35 * vn * nx;
             this.vy -= 1.35 * vn * ny;
             this.collisionFlash = 1;
+            const contactX = this.x - nx * boatRadius;
+            const contactY = this.y - ny * boatRadius;
+            for (let k = 0; k < 6 && this._particles.length < 24; k++) {
+              this._particles.push({
+                x: contactX,
+                y: contactY,
+                vx: nx * (35 + Math.random() * 45) + (Math.random() - 0.5) * 40,
+                vy: ny * (35 + Math.random() * 45) + (Math.random() - 0.5) * 40,
+                r: 2 + Math.random() * 2,
+                alpha: 0.9,
+                color: "186, 230, 253",
+              });
+            }
           }
         }
       }
@@ -154,7 +193,7 @@ export class PlayerBoat {
   }
 
   render(ctx, timeSec) {
-    // Render expanding water ripples behind the boat
+    // Render expanding water ripples & splash/ice particles
     ctx.save();
     for (const rip of this._ripples) {
       ctx.strokeStyle = `rgba(186, 230, 253, ${rip.alpha})`;
@@ -162,6 +201,12 @@ export class PlayerBoat {
       ctx.beginPath();
       ctx.ellipse(rip.x, rip.y, rip.r * 1.3, rip.r * 0.65, 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    for (const p of this._particles) {
+      ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
 
