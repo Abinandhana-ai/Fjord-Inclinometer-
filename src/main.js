@@ -288,6 +288,10 @@ setInterval(() => {
     timerReadout.textContent = `${mm}:${ss} / 01:00`;
     if (engine.mission.status === "ACTIVE") {
       scoreReadout.textContent = String(Math.round(engine.mission.progress * 500));
+      if (engine.mission.checkpointJustCompleted) {
+        engine.mission.checkpointJustCompleted = false;
+        sound.playStart();
+      }
       const stab = Math.round(engine.player.stability ?? 100);
       const tilt = engine.player.tiltDeg ?? 0;
       if (stabilityReadout) stabilityReadout.textContent = `${stab}%`;
