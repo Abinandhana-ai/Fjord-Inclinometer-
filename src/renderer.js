@@ -24,10 +24,11 @@ export class Renderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  render(state, inputState) {
-    this._bgTime += 0.016;
+  render(state, inputState, dt = 0.016) {
+    this._bgTime += dt;
     const timeSec = state.elapsed || this._bgTime;
 
+    this.environment.update(dt);
     this.environment.render(this.ctx, timeSec);
 
     if (state.mode !== CONFIG.STATES.MENU && state.player) {
@@ -35,7 +36,7 @@ export class Renderer {
         state.mission.renderTarget(this.ctx, timeSec);
       }
       state.player.render(this.ctx, timeSec);
-      this.hud.render(this.ctx, state, inputState);
+      this.hud.render(this.ctx, state, inputState, this.environment.weather);
       if (state.mission) {
         state.mission.renderPanel(this.ctx, this.width);
       }

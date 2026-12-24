@@ -37,7 +37,7 @@ export class GameEngine {
 
       this._updateFps(rawDt);
       this._update(dt);
-      this.renderer.render(this.state, this.input.getState());
+      this.renderer.render(this.state, this.input.getState(), dt);
 
       this._rafId = requestAnimationFrame(tick);
     };
