@@ -2,7 +2,7 @@ import { CONFIG } from "./config.js";
 import { InputManager } from "./input.js";
 import { Renderer } from "./renderer.js";
 import { GameEngine } from "./engine.js";
-import { SoundManager } from "./audio.js";
+import { SoundManager } from "./audio.js?v=14";
 
 const canvas = document.getElementById("fjord-canvas");
 const overlay = document.getElementById("overlay");
@@ -153,10 +153,13 @@ function showMissionEnd(summary) {
         setTimeout(() => el.classList.add("earned"), 220 * (idx + 1));
       }
     });
-    sound.playStart();
+    sound.updateBoatAudio(0, false);
+    sound.playObjectiveComplete();
   } else {
     missionCompleteCard.classList.add("hidden");
     missionFailCard.classList.remove("hidden");
+    sound.updateBoatAudio(0, false);
+    sound.playMissionFail();
   }
 }
 
@@ -173,12 +176,15 @@ engine = new GameEngine({
       statTime.textContent = "0.0s";
       statStars.textContent = "0 / 3";
       starEls.forEach((el) => el.classList.remove("earned"));
+      sound.startAmbient();
       statusNote.textContent = "Calm Fjord active: Navigate to the Research Buoy before 60s.";
     } else if (state.mode === CONFIG.STATES.MENU) {
       hideMissionEndOverlay();
+      sound.stopAmbient();
       overlay.classList.remove("hidden");
       showMenuPanel(menuHome);
     } else if (state.mode === CONFIG.STATES.PAUSED) {
+      sound.updateBoatAudio(0, false);
       statusNote.textContent = "Simulation paused. Press P or Esc to resume.";
     }
   },
@@ -265,6 +271,12 @@ setInterval(() => {
     timerReadout.textContent = `${mm}:${ss} / 01:00`;
     if (engine.mission.status === "ACTIVE") {
       scoreReadout.textContent = String(Math.round(engine.mission.progress * 500));
+      const inp = input.getState();
+      const steering = inp.left || inp.right || inp.up || inp.down;
+      sound.updateBoatAudio(engine.player.speed / CONFIG.PLAYER.MAX_SPEED, steering);
+      if (engine.player.collisionFlash > 0.85) {
+        sound.playCollision();
+      }
     }
   }
 }, 200);
