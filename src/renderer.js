@@ -31,8 +31,14 @@ export class Renderer {
     this.environment.render(this.ctx, timeSec);
 
     if (state.mode !== CONFIG.STATES.MENU && state.player) {
+      if (state.mission) {
+        state.mission.renderTarget(this.ctx, timeSec);
+      }
       state.player.render(this.ctx, timeSec);
       this.hud.render(this.ctx, state, inputState);
+      if (state.mission) {
+        state.mission.renderPanel(this.ctx, this.width);
+      }
     }
   }
 
