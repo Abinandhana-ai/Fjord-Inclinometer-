@@ -21,6 +21,8 @@ export class PlayerBoat {
     this._waveHeave = 0;
     this._waveTilt = 0;
     this.collisionFlash = 0;
+    this._collisionCooldown = 0;
+    this.shakeIntensity = 0;
     this.stability = 100;
     this.tiltDeg = 0;
   }
@@ -149,7 +151,13 @@ export class PlayerBoat {
     }
 
     if (this.collisionFlash > 0) {
-      this.collisionFlash = Math.max(0, this.collisionFlash - dt * 2.5);
+      this.collisionFlash = Math.max(0, this.collisionFlash - dt * 2.2);
+    }
+    if (this._collisionCooldown > 0) {
+      this._collisionCooldown = Math.max(0, this._collisionCooldown - dt);
+    }
+    if (this.shakeIntensity > 0) {
+      this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 3.5);
     }
 
     // Solid iceberg collision detection & smooth resolution
@@ -171,19 +179,26 @@ export class PlayerBoat {
           if (vn < 0) {
             this.vx -= 1.35 * vn * nx;
             this.vy -= 1.35 * vn * ny;
-            this.collisionFlash = 1;
-            const contactX = this.x - nx * boatRadius;
-            const contactY = this.y - ny * boatRadius;
-            for (let k = 0; k < 6 && this._particles.length < 24; k++) {
-              this._particles.push({
-                x: contactX,
-                y: contactY,
-                vx: nx * (35 + Math.random() * 45) + (Math.random() - 0.5) * 40,
-                vy: ny * (35 + Math.random() * 45) + (Math.random() - 0.5) * 40,
-                r: 2 + Math.random() * 2,
-                alpha: 0.9,
-                color: "186, 230, 253",
-              });
+            if (this._collisionCooldown <= 0) {
+              this._collisionCooldown = 0.65;
+              this.collisionFlash = 1;
+              this.shakeIntensity = 1;
+              this.stability = Math.max(15, this.stability - 22);
+              this.tiltDeg = Math.max(-26, Math.min(26, this.tiltDeg + (nx >= 0 ? -10 : 10)));
+              const contactX = this.x - nx * boatRadius;
+              const contactY = this.y - ny * boatRadius;
+              this._ripples.push({ x: contactX, y: contactY, r: 8, alpha: 0.65 });
+              for (let k = 0; k < 6 && this._particles.length < 24; k++) {
+                this._particles.push({
+                  x: contactX,
+                  y: contactY,
+                  vx: nx * (35 + Math.random() * 45) + (Math.random() - 0.5) * 40,
+                  vy: ny * (35 + Math.random() * 45) + (Math.random() - 0.5) * 40,
+                  r: 2 + Math.random() * 2,
+                  alpha: 0.9,
+                  color: "186, 230, 253",
+                });
+              }
             }
           }
         }
