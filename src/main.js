@@ -1,7 +1,7 @@
-import { CONFIG } from "./config.js";
+import { CONFIG } from "./config.js?v=18";
 import { InputManager } from "./input.js";
-import { Renderer } from "./renderer.js";
-import { GameEngine } from "./engine.js";
+import { Renderer } from "./renderer.js?v=18";
+import { GameEngine } from "./engine.js?v=18";
 import { SoundManager } from "./audio.js?v=14";
 
 const canvas = document.getElementById("fjord-canvas");
@@ -9,7 +9,11 @@ const overlay = document.getElementById("overlay");
 const startBtn = document.getElementById("start-btn");
 const timerReadout = document.getElementById("timer-readout");
 const scoreReadout = document.getElementById("score-readout");
+const tiltReadout = document.getElementById("tilt-readout");
+const stabilityReadout = document.getElementById("stability-readout");
+const dialNeedle = document.getElementById("dial-needle");
 const statusNote = document.getElementById("status-note");
+const brandBadge = document.querySelector(".brand-badge");
 
 // Mission completion / failure overlay elements
 const missionEndOverlay = document.getElementById("mission-end-overlay");
@@ -72,15 +76,24 @@ function renderLevelList() {
       </div>
       <span class="level-badge">${level.difficulty}</span>
     `;
-    btn.addEventListener("click", () => {
-      sound.playClick();
-      selectedLevel = level;
-      selectedLevelLabel.textContent = `${level.id}. ${level.name}`;
-      renderLevelList();
-    });
     levelList.appendChild(btn);
   }
 }
+
+levelList.addEventListener("click", (e) => {
+  const card = e.target.closest(".level-card");
+  if (!card) return;
+  const id = Number(card.dataset.levelId);
+  const level = CONFIG.LEVELS.find((l) => l.id === id);
+  if (!level) return;
+
+  sound.playClick();
+  selectedLevel = level;
+  selectedLevelLabel.textContent = `${level.id}. ${level.name}`;
+  for (const el of levelList.querySelectorAll(".level-card")) {
+    el.classList.toggle("selected", Number(el.dataset.levelId) === id);
+  }
+});
 
 renderLevelList();
 
@@ -177,7 +190,11 @@ engine = new GameEngine({
       statStars.textContent = "0 / 3";
       starEls.forEach((el) => el.classList.remove("earned"));
       sound.startAmbient();
-      statusNote.textContent = "Calm Fjord active: Navigate to the Research Buoy before 60s.";
+      if (brandBadge && state.level) {
+        brandBadge.textContent = `${state.level.difficulty} MODE`;
+      }
+      const lvlName = state.level ? state.level.name : "Calm Fjord";
+      statusNote.textContent = `${lvlName} active: Navigate to the Research Buoy before 60s.`;
     } else if (state.mode === CONFIG.STATES.MENU) {
       hideMissionEndOverlay();
       sound.stopAmbient();
@@ -215,7 +232,7 @@ failMenuBtn.addEventListener("click", () => {
 
 startBtn.addEventListener("click", () => {
   sound.playStart();
-  engine.startGame();
+  engine.startGame(selectedLevel);
 });
 
 levelSelectBtn.addEventListener("click", () => {
@@ -271,6 +288,12 @@ setInterval(() => {
     timerReadout.textContent = `${mm}:${ss} / 01:00`;
     if (engine.mission.status === "ACTIVE") {
       scoreReadout.textContent = String(Math.round(engine.mission.progress * 500));
+      const stab = Math.round(engine.player.stability ?? 100);
+      const tilt = engine.player.tiltDeg ?? 0;
+      if (stabilityReadout) stabilityReadout.textContent = `${stab}%`;
+      if (tiltReadout) tiltReadout.textContent = `${tilt.toFixed(1)}°`;
+      if (dialNeedle) dialNeedle.setAttribute("transform", `rotate(${(tilt * 2.2).toFixed(1)} 90 95)`);
+
       const inp = input.getState();
       const steering = inp.left || inp.right || inp.up || inp.down;
       sound.updateBoatAudio(engine.player.speed / CONFIG.PLAYER.MAX_SPEED, steering);

@@ -12,7 +12,7 @@ export class NavigationHUD {
     this._displayAngle = 0;
   }
 
-  render(ctx, state, inputState) {
+  render(ctx, state, inputState, weather) {
     const player = state.player;
     if (!player) return;
 
@@ -128,10 +128,61 @@ export class NavigationHUD {
       ctx.fill();
     }
 
-    ctx.fillStyle = CONFIG.THEME.TEXT_MUTED;
-    ctx.font = "11px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText(`CALM FJORD · ${state.fps} FPS`, 96, 92);
+    const levelName = state.level ? state.level.name.toUpperCase() : "CALM FJORD";
+    const stab = Math.round(player.stability ?? 100);
+    const stabColor =
+      stab >= 65 ? CONFIG.THEME.ACCENT_TEAL : stab >= 35 ? CONFIG.THEME.ACCENT_GOLD : "#f87171";
+    const stabLabel = stab >= 65 ? "STABLE" : stab >= 35 ? "WARNING" : "CRITICAL";
 
+    ctx.fillStyle = stabColor;
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`${levelName} · STAB ${stab}% (${stabLabel})`, 96, 92);
+
+    ctx.restore();
+
+    this._renderWeather(ctx, weather);
+  }
+
+  _renderWeather(ctx, weather) {
+    if (!weather) return;
+
+    const x = 16;
+    const y = 116;
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 19, 29, 0.78)";
+    ctx.strokeStyle = "rgba(148, 210, 235, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, 242, 46, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = CONFIG.THEME.TEXT_MUTED;
+    ctx.font = "700 9px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("ARCTIC WEATHER", x + 12, y + 15);
+
+    ctx.fillStyle =
+      weather.condition === "HEAVY"
+        ? "#eaf6ff"
+        : weather.condition === "LIGHT"
+        ? "#7dd3fc"
+        : CONFIG.THEME.ACCENT_TEAL;
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(weather.label, x + 12, y + 34);
+
+    ctx.strokeStyle = "rgba(148, 210, 235, 0.72)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x + 137, y + 30);
+    ctx.lineTo(x + 153, y + 30);
+    ctx.moveTo(x + 148, y + 25);
+    ctx.lineTo(x + 153, y + 30);
+    ctx.lineTo(x + 148, y + 35);
+    ctx.stroke();
+
+    ctx.fillStyle = "#eaf6ff";
+    ctx.font = "600 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`${weather.windSpeed} km/h`, x + 160, y + 34);
     ctx.restore();
   }
 }

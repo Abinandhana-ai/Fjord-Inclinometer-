@@ -21,12 +21,16 @@ export class PlayerBoat {
     this._waveHeave = 0;
     this._waveTilt = 0;
     this.collisionFlash = 0;
+    this.stability = 100;
+    this.tiltDeg = 0;
   }
 
-  update(dt, inputState, timeSec = 0, env = null) {
+  update(dt, inputState, timeSec = 0, env = null, level = null) {
     const { ACCEL, DRAG, MAX_SPEED, TURN_SPEED, MARGIN_X, WATER_TOP_PAD, WATER_BOTTOM_PAD } =
       CONFIG.PLAYER;
     const { CURRENT_X, CURRENT_Y } = CONFIG.WATER;
+    const currentScale = (level && level.currentScale) || 1;
+    const waveScale = (level && level.waveScale) || 1;
 
     let ax = 0;
     let ay = 0;
@@ -54,8 +58,9 @@ export class PlayerBoat {
     const targetTilt = waveSample.slopeX * 2.4 + Math.sin(timeSec * 1.8 + this.y * 0.01) * CONFIG.WATER.WAVE_TILT_AMP;
     this._waveTilt += (targetTilt - this._waveTilt) * Math.min(1, 8 * dt);
 
-    this.vx += (ax + CURRENT_X * currentWave + waveSample.slopeX * 140) * dt;
-    this.vy += (ay + CURRENT_Y * Math.cos(timeSec * 0.5)) * dt;
+    const windForce = env && typeof env.getWindForce === "function" ? env.getWindForce() : 0;
+    this.vx += (ax + CURRENT_X * currentScale * currentWave + waveSample.slopeX * 140 * waveScale + windForce) * dt;
+    this.vy += (ay + CURRENT_Y * currentScale * Math.cos(timeSec * 0.5)) * dt;
 
     // Realistic water drag / drifting when controls are released
     const dragFactor = Math.max(0, 1 - DRAG * dt);
@@ -75,13 +80,30 @@ export class PlayerBoat {
     this.y += this.vy * dt;
 
     // Smooth turning toward movement direction
+    let turnRate = 0;
     if (this.speed > 10) {
       const targetAngle = Math.atan2(this.vy, this.vx);
       let diff = targetAngle - this.angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      this.angle += diff * Math.min(1, TURN_SPEED * dt);
+      const step = diff * Math.min(1, TURN_SPEED * dt);
+      this.angle += step;
+      turnRate = Math.abs(diff);
     }
+
+    // Load stability & inclinometer tilt response to turning, waves, and currents
+    const targetTiltDeg = Math.max(
+      -26,
+      Math.min(26, (turnRate * 8 + waveSample.slopeX * 140 * waveScale) * (this.vx >= 0 ? 1 : -1))
+    );
+    this.tiltDeg += (targetTiltDeg - this.tiltDeg) * Math.min(1, 6 * dt);
+
+    const loadStress =
+      turnRate * 14 +
+      Math.abs(waveSample.slopeX) * 280 * waveScale +
+      (this.collisionFlash > 0.2 ? 32 : 0);
+    const targetStability = Math.max(15, Math.min(100, 100 - loadStress));
+    this.stability += (targetStability - this.stability) * Math.min(1, 3.2 * dt);
 
     // Spawn wake ripples when moving
     this._rippleTimer -= dt;
@@ -257,6 +279,19 @@ export class PlayerBoat {
     // Warm cabin window glow
     ctx.fillStyle = CONFIG.THEME.ACCENT_GOLD;
     ctx.fillRect(0, -4, 4, 8);
+
+    // Subtle forward navigation light cone
+    const lightGrad = ctx.createLinearGradient(24, 0, 76, 0);
+    lightGrad.addColorStop(0, "rgba(254, 240, 138, 0.22)");
+    lightGrad.addColorStop(1, "rgba(254, 240, 138, 0)");
+    ctx.fillStyle = lightGrad;
+    ctx.beginPath();
+    ctx.moveTo(24, -3);
+    ctx.lineTo(76, -16);
+    ctx.lineTo(76, 16);
+    ctx.lineTo(24, 3);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.restore();
   }
