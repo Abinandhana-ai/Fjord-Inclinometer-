@@ -19,6 +19,11 @@ export class MissionSystem {
     this.progress = 0;
     this.distance = 0;
     this.timeLimit = CONFIG.DIFFICULTY.EASY.targetDurationSec;
+    this.completionTime = 0;
+    this.totalPoints = 0;
+    this.stars = 0;
+    this._rewardCalculated = false;
+    this._displayProgress = 0;
     this._initialDist = Math.hypot(
       this.target.x - CONFIG.CANVAS.WIDTH * 0.5,
       this.target.y - CONFIG.CANVAS.HEIGHT * 0.78
@@ -38,9 +43,33 @@ export class MissionSystem {
       this.status = "COMPLETED";
       this.progress = 1;
       this.distance = 0;
+      this._calculateRewards(elapsed);
     } else if (elapsed >= this.timeLimit) {
       this.status = "FAILED";
+      this.completionTime = this.timeLimit;
     }
+  }
+
+  _calculateRewards(elapsed) {
+    if (this._rewardCalculated) return;
+    this._rewardCalculated = true;
+    this.completionTime = Math.max(0.1, elapsed);
+    const remaining = Math.max(0, this.timeLimit - this.completionTime);
+    const basePoints = 500;
+    const timeBonus = Math.round(remaining * 15);
+    this.totalPoints = basePoints + timeBonus;
+    this.stars = this.completionTime <= 20 ? 3 : this.completionTime <= 40 ? 2 : 1;
+  }
+
+  getSummary() {
+    return {
+      missionName: "Calm Fjord",
+      destination: "Research Buoy",
+      status: this.status,
+      completionTime: this.completionTime,
+      totalPoints: this.totalPoints,
+      stars: this.stars,
+    };
   }
 
   renderTarget(ctx, timeSec) {
@@ -92,26 +121,39 @@ export class MissionSystem {
     ctx.restore();
   }
 
-  renderPanel(ctx, canvasWidth) {
-    const panelW = 258;
-    const panelH = 90;
+  renderPanel(ctx, canvasWidth, elapsed = 0) {
+    const panelW = 266;
+    const panelH = 98;
     const x = canvasWidth - panelW - 16;
     const y = 16;
+
+    this._displayProgress += (this.progress - this._displayProgress) * 0.16;
+    const remaining = Math.max(0, this.timeLimit - elapsed);
+    const isCritical = this.status === "ACTIVE" && remaining <= 10;
+    const isWarning = this.status === "ACTIVE" && remaining > 10 && remaining <= 20;
 
     const statusColor =
       this.status === "COMPLETED"
         ? CONFIG.THEME.ACCENT_GOLD
-        : this.status === "FAILED"
+        : this.status === "FAILED" || isCritical
         ? "#f87171"
+        : isWarning
+        ? CONFIG.THEME.ACCENT_GOLD
         : CONFIG.THEME.ACCENT_TEAL;
 
+    const pulseBorder = isCritical ? 0.45 + Math.sin(this._pulse * 7) * 0.35 : 0.3;
+
     ctx.save();
-    ctx.fillStyle = "rgba(7, 19, 29, 0.78)";
+    ctx.fillStyle = "rgba(7, 19, 29, 0.8)";
     ctx.strokeStyle =
       this.status === "COMPLETED"
         ? "rgba(250, 204, 21, 0.55)"
-        : "rgba(148, 210, 235, 0.3)";
-    ctx.lineWidth = 1.2;
+        : isCritical
+        ? `rgba(248, 113, 113, ${pulseBorder})`
+        : isWarning
+        ? "rgba(250, 204, 21, 0.45)"
+        : `rgba(148, 210, 235, ${pulseBorder})`;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.roundRect(x, y, panelW, panelH, 10);
     ctx.fill();
@@ -122,37 +164,51 @@ export class MissionSystem {
     ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText(`MISSION · ${this.status}`, x + 14, y + 20);
 
+    // Remaining time badge
+    ctx.textAlign = "right";
+    ctx.fillStyle = statusColor;
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`${remaining.toFixed(1)}s LEFT`, x + panelW - 14, y + 20);
+
+    ctx.textAlign = "left";
     ctx.fillStyle = "#eaf6ff";
     ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
     const headline =
       this.status === "COMPLETED"
-        ? "Research Buoy Reached!"
+        ? "1/1 Buoy Reached!"
         : this.status === "FAILED"
-        ? "Time Expired"
-        : "Reach Research Buoy";
+        ? "0/1 Time Expired"
+        : "0/1 Reach Research Buoy";
     ctx.fillText(headline, x + 14, y + 40);
 
-    // Progress bar
+    // Animated progress bar
     const barX = x + 14;
-    const barY = y + 52;
+    const barY = y + 51;
     const barW = panelW - 28;
     ctx.fillStyle = "rgba(148, 210, 235, 0.18)";
     ctx.beginPath();
     ctx.roundRect(barX, barY, barW, 7, 4);
     ctx.fill();
 
-    if (this.progress > 0.01) {
+    if (this._displayProgress > 0.01) {
       ctx.fillStyle = statusColor;
       ctx.beginPath();
-      ctx.roundRect(barX, barY, Math.max(6, barW * this.progress), 7, 4);
+      ctx.roundRect(barX, barY, Math.max(6, barW * this._displayProgress), 7, 4);
       ctx.fill();
     }
 
-    const pct = Math.round(this.progress * 100);
+    const pct = Math.round(this._displayProgress * 100);
     const distMeters = Math.round(this.distance * 0.4);
+    const liveScore =
+      this.status === "COMPLETED"
+        ? this.totalPoints
+        : this.status === "FAILED"
+        ? 0
+        : Math.round(this.progress * 500);
+
     ctx.fillStyle = CONFIG.THEME.TEXT_MUTED;
     ctx.font = "11px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText(`PROGRESS: ${pct}%  |  DIST: ${distMeters} m`, x + 14, y + 76);
+    ctx.fillText(`${pct}% · ${distMeters}m · PTS ${liveScore}`, x + 14, y + 78);
 
     ctx.restore();
   }

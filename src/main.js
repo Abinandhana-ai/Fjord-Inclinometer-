@@ -263,6 +263,9 @@ setInterval(() => {
     const mm = String(Math.floor(secs / 60)).padStart(2, "0");
     const ss = String(secs % 60).padStart(2, "0");
     timerReadout.textContent = `${mm}:${ss} / 01:00`;
+    if (engine.mission.status === "ACTIVE") {
+      scoreReadout.textContent = String(Math.round(engine.mission.progress * 500));
+    }
   }
 }, 200);
 

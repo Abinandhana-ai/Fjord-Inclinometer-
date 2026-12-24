@@ -38,7 +38,7 @@ export class Renderer {
       state.player.render(this.ctx, timeSec);
       this.hud.render(this.ctx, state, inputState, this.environment.weather);
       if (state.mission) {
-        state.mission.renderPanel(this.ctx, this.width);
+        state.mission.renderPanel(this.ctx, this.width, state.elapsed);
       }
     }
   }
