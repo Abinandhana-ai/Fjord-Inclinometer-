@@ -280,6 +280,12 @@ window.addEventListener("resize", () => {
   renderer.resize();
 });
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && engine.state.mode === CONFIG.STATES.RUNNING) {
+    engine.togglePause();
+  }
+});
+
 setInterval(() => {
   if (engine.state.mode === CONFIG.STATES.RUNNING) {
     const secs = Math.floor(engine.state.elapsed);

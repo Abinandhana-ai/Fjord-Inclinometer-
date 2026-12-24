@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { FjordEnvironment } from "./environment.js";
+import { FjordEnvironment } from "./environment.js?v=24";
 import { NavigationHUD } from "./hud.js";
 
 /**
@@ -41,7 +41,24 @@ export class Renderer {
       if (state.mission) {
         state.mission.renderPanel(this.ctx, this.width, state.elapsed);
       }
+      if (state.mode === CONFIG.STATES.PAUSED) {
+        this._drawPauseBanner(this.ctx);
+      }
     }
+  }
+
+  _drawPauseBanner(ctx) {
+    ctx.save();
+    ctx.fillStyle = "rgba(4, 13, 22, 0.55)";
+    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.fillStyle = "#eaf6ff";
+    ctx.font = "700 28px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SIMULATION PAUSED", this.width * 0.5, this.height * 0.5 - 8);
+    ctx.fillStyle = CONFIG.THEME.TEXT_MUTED;
+    ctx.font = "14px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("Press P or Esc to resume", this.width * 0.5, this.height * 0.5 + 20);
+    ctx.restore();
   }
 
   _drawFoundationStatus(ctx, state, inputState) {

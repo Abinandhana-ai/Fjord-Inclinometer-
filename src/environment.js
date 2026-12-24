@@ -37,6 +37,12 @@ export class FjordEnvironment {
       { x: 180, y: this.horizonY + 85, scale: 0.85, speed: 4, radius: 34 },
       { x: 860, y: this.horizonY + 125, scale: 1.0, speed: -3, radius: 40 },
     ];
+    this._obstacleCache = this._icebergs.map((b) => ({
+      x: b.x,
+      y: b.y,
+      radius: b.radius,
+      scale: b.scale,
+    }));
     this.weatherState = "CALM";
     this.fogDensity = 0.05;
     this.windForce = 0;
@@ -93,16 +99,15 @@ export class FjordEnvironment {
    * Returns active solid iceberg obstacles with world positions and radii.
    */
   getObstacles(timeSec) {
-    return this._icebergs.map((berg) => {
+    for (let i = 0; i < this._icebergs.length; i++) {
+      const berg = this._icebergs[i];
       const x = ((berg.x + timeSec * berg.speed) % (this.width + 180)) - 90;
       const wave = this.getWaveSample(x, berg.y, timeSec);
-      return {
-        x,
-        y: berg.y + wave.height * 0.45 - 10,
-        radius: berg.radius,
-        scale: berg.scale,
-      };
-    });
+      const out = this._obstacleCache[i];
+      out.x = x;
+      out.y = berg.y + wave.height * 0.45 - 10;
+    }
+    return this._obstacleCache;
   }
 
   update(dt) {
