@@ -1,5 +1,13 @@
 import { CONFIG } from "./config.js";
 
+const WEATHER_CYCLE = [
+  { condition: "CLEAR", label: "CLEAR SKIES", duration: 10, snowfall: 0, wind: 0.2, fog: 0.1 },
+  { condition: "LIGHT", label: "LIGHT SNOW", duration: 12, snowfall: 0.42, wind: 0.48, fog: 0.16 },
+  { condition: "HEAVY", label: "HEAVY SNOW", duration: 11, snowfall: 1, wind: 0.85, fog: 0.28 },
+];
+const WEATHER_TRANSITION_SEC = 3;
+const WEATHER_PARTICLE_COUNT = 140;
+
 /**
  * Level 1 (Calm Fjord) visual environment:
  * snow-covered mountains, frozen fjord water, ice formations, and atmospheric effects.
@@ -10,7 +18,7 @@ export class FjordEnvironment {
     this.height = height;
     this.horizonY = Math.round(height * 0.6);
 
-    this._snowflakes = Array.from({ length: 70 }, () => ({
+    this._snowflakes = Array.from({ length: WEATHER_PARTICLE_COUNT }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
       r: 0.9 + Math.random() * 2.1,
@@ -18,11 +26,67 @@ export class FjordEnvironment {
       drift: (Math.random() - 0.5) * 14,
       alpha: 0.2 + Math.random() * 0.55,
     }));
+    this._weatherIndex = 0;
+    this._nextWeatherIndex = null;
+    this._weatherElapsed = 0;
+    this._transitionElapsed = 0;
+    this._weatherClock = 0;
+    this.weather = { ...WEATHER_CYCLE[0], windX: 0, windSpeed: 0 };
 
     this._icebergs = [
       { x: 180, y: this.horizonY + 85, scale: 0.85, speed: 4, radius: 34 },
       { x: 860, y: this.horizonY + 125, scale: 1.0, speed: -3, radius: 40 },
     ];
+    this.weatherState = "CALM";
+    this.fogDensity = 0.05;
+    this.windForce = 0;
+    this.snowIntensity = 0.8;
+    this._lightningAlpha = 0;
+    this._lightningTimer = 7;
+  }
+
+  updateWeather(dt, level, elapsed) {
+    const lvlId = level ? level.id : 1;
+    const wave = (Math.sin(elapsed * 0.16 + lvlId) + 1) * 0.5;
+    let targetFog = 0.04;
+    let targetWind = 6;
+    let targetSnow = 0.7;
+
+    if (lvlId === 1) {
+      this.weatherState = wave > 0.65 ? "LIGHT SNOW" : "CALM";
+      targetFog = wave > 0.65 ? 0.12 : 0.04;
+      targetWind = wave > 0.65 ? 10 : 4;
+      targetSnow = wave > 0.65 ? 1.0 : 0.65;
+    } else if (lvlId === 2) {
+      this.weatherState = wave > 0.6 ? "DENSE FOG" : "SNOWFALL";
+      targetFog = wave > 0.6 ? 0.28 : 0.14;
+      targetWind = wave > 0.6 ? 18 : 12;
+      targetSnow = 1.25;
+    } else {
+      this.weatherState = wave > 0.45 ? "ARCTIC STORM" : "DENSE FOG";
+      targetFog = wave > 0.45 ? 0.34 : 0.26;
+      targetWind = wave > 0.45 ? 28 : 18;
+      targetSnow = wave > 0.45 ? 1.7 : 1.3;
+    }
+
+    this.fogDensity += (targetFog - this.fogDensity) * Math.min(1, 0.8 * dt);
+    this.windForce += (targetWind - this.windForce) * Math.min(1, 0.8 * dt);
+    this.snowIntensity += (targetSnow - this.snowIntensity) * Math.min(1, 0.8 * dt);
+
+    if (this.weatherState === "ARCTIC STORM") {
+      this._lightningTimer -= dt;
+      if (this._lightningTimer <= 0) {
+        this._lightningAlpha = 0.9;
+        this._lightningTimer = 5 + Math.random() * 6;
+      }
+    }
+    if (this._lightningAlpha > 0) {
+      this._lightningAlpha = Math.max(0, this._lightningAlpha - dt * 3.2);
+    }
+  }
+
+  getWindForce() {
+    return this.windForce;
   }
 
   /**
@@ -39,6 +103,69 @@ export class FjordEnvironment {
         scale: berg.scale,
       };
     });
+  }
+
+  update(dt) {
+    this._weatherClock += dt;
+    this._weatherElapsed += dt;
+
+    const current = WEATHER_CYCLE[this._weatherIndex];
+    if (this._nextWeatherIndex === null && this._weatherElapsed >= current.duration) {
+      this._nextWeatherIndex = (this._weatherIndex + 1) % WEATHER_CYCLE.length;
+      this._transitionElapsed = 0;
+    }
+
+    let snowfall = current.snowfall;
+    let wind = current.wind;
+    let fog = current.fog;
+    if (this._nextWeatherIndex !== null) {
+      this._transitionElapsed += dt;
+      const next = WEATHER_CYCLE[this._nextWeatherIndex];
+      const progress = Math.min(1, this._transitionElapsed / WEATHER_TRANSITION_SEC);
+      const blend = progress * progress * (3 - 2 * progress);
+      snowfall += (next.snowfall - snowfall) * blend;
+      wind += (next.wind - wind) * blend;
+      fog += (next.fog - fog) * blend;
+
+      if (progress >= 1) {
+        this._weatherIndex = this._nextWeatherIndex;
+        this._nextWeatherIndex = null;
+        this._weatherElapsed = 0;
+        this._transitionElapsed = 0;
+      }
+    }
+
+    const direction = Math.sin(this._weatherClock * 0.19);
+    const displayedIndex =
+      this._nextWeatherIndex !== null &&
+      this._transitionElapsed >= WEATHER_TRANSITION_SEC * 0.5
+        ? this._nextWeatherIndex
+        : this._weatherIndex;
+    const displayedWeather = WEATHER_CYCLE[displayedIndex];
+    this.weather = {
+      condition: displayedWeather.condition,
+      label: displayedWeather.label,
+      snowfall,
+      fog,
+      windX: direction * wind,
+      windSpeed: Math.round(6 + wind * 24),
+    };
+
+    const fallScale = 0.45 + snowfall * 0.75;
+    for (const flake of this._snowflakes) {
+      flake.y += flake.speedY * fallScale * dt;
+      flake.x += (flake.drift + this.weather.windX * 72) * dt;
+      if (flake.y > this.height + 4) {
+        flake.y = -4;
+        flake.x = Math.random() * this.width;
+      }
+      if (flake.x < 0) flake.x = this.width;
+      if (flake.x > this.width) flake.x = 0;
+    }
+  }
+
+  getWindForce() {
+    return this.weather.windX * 10;
   }
 
   /**
@@ -63,7 +190,8 @@ export class FjordEnvironment {
     this._drawHorizonMist(ctx, width, horizonY);
     this._drawWater(ctx, width, height, horizonY, timeSec);
     this._drawIceFormations(ctx, width, horizonY, timeSec);
-    this._drawSnow(ctx, width, height);
+    this._drawSnow(ctx);
+    this._drawWeatherFog(ctx, width, height, horizonY, timeSec);
   }
 
   _drawSky(ctx, width, horizonY) {
@@ -92,6 +220,28 @@ export class FjordEnvironment {
 
   _drawAurora(ctx, width, horizonY, t) {
     ctx.save();
+    // Secondary upper aurora ribbon
+    const upperGrad = ctx.createLinearGradient(0, 10, width, horizonY * 0.6);
+    upperGrad.addColorStop(0, "rgba(56, 189, 248, 0)");
+    upperGrad.addColorStop(0.4, "rgba(167, 139, 250, 0.08)");
+    upperGrad.addColorStop(0.75, "rgba(45, 212, 191, 0.1)");
+    upperGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = upperGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY * 0.42);
+    for (let x = 0; x <= width; x += 40) {
+      const y =
+        horizonY * 0.22 +
+        Math.sin(x * 0.005 - t * 0.4) * 22 +
+        Math.cos(x * 0.009 + t * 0.3) * 12;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(width, horizonY * 0.58);
+    ctx.lineTo(0, horizonY * 0.58);
+    ctx.closePath();
+    ctx.fill();
+
+    // Primary aurora ribbon
     const grad = ctx.createLinearGradient(0, 20, width, horizonY * 0.75);
     grad.addColorStop(0, "rgba(45, 212, 191, 0)");
     grad.addColorStop(0.3, "rgba(45, 212, 191, 0.15)");
@@ -257,22 +407,51 @@ export class FjordEnvironment {
     }
   }
 
-  _drawSnow(ctx, width, height) {
+  _drawSnow(ctx) {
     ctx.save();
     for (const flake of this._snowflakes) {
-      flake.y += flake.speedY * 0.016;
-      flake.x += flake.drift * 0.016;
-      if (flake.y > height) {
-        flake.y = -4;
-        flake.x = Math.random() * width;
-      }
-      if (flake.x < 0) flake.x = width;
-      if (flake.x > width) flake.x = 0;
+      const alpha = flake.alpha * this.weather.snowfall;
+      if (alpha < 0.025) continue;
 
-      ctx.fillStyle = `rgba(234, 246, 255, ${flake.alpha})`;
-      ctx.beginPath();
-      ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = `rgba(234, 246, 255, ${alpha})`;
+      if (this.weather.snowfall > 0.72 && flake.r > 2) {
+        ctx.strokeStyle = `rgba(234, 246, 255, ${alpha * 0.7})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(flake.x, flake.y);
+        ctx.lineTo(flake.x - this.weather.windX * 3, flake.y - 5);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  _drawWeatherFog(ctx, width, height, horizonY, timeSec) {
+    const { fog, windX } = this.weather;
+    if (fog <= 0) return;
+
+    const mist = ctx.createLinearGradient(0, horizonY - 75, 0, height);
+    mist.addColorStop(0, "rgba(186, 230, 253, 0)");
+    mist.addColorStop(0.35, `rgba(186, 230, 253, ${fog * 0.34})`);
+    mist.addColorStop(1, `rgba(186, 230, 253, ${fog * 0.12})`);
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, horizonY - 75, width, height - horizonY + 75);
+
+    ctx.save();
+    ctx.globalAlpha = fog * 0.16;
+    for (let i = 0; i < 3; i++) {
+      const offset =
+        ((timeSec * (10 + Math.abs(windX) * 24) + i * 390) % (width + 300)) - 150;
+      const wisp = ctx.createLinearGradient(offset, 0, offset + 260, 0);
+      wisp.addColorStop(0, "rgba(220, 242, 255, 0)");
+      wisp.addColorStop(0.5, "rgba(220, 242, 255, 0.8)");
+      wisp.addColorStop(1, "rgba(220, 242, 255, 0)");
+      ctx.fillStyle = wisp;
+      ctx.fillRect(offset, horizonY - 22 + i * 18, 260, 9);
     }
     ctx.restore();
   }

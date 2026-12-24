@@ -6,17 +6,20 @@ import { MissionSystem } from "./mission.js";
  * Core game loop and state machine for G1073 Fjord Inclinometer.
  */
 export class GameEngine {
-  constructor({ renderer, input, onStateChange } = {}) {
+  constructor({ renderer, input, onStateChange, onMissionEnd } = {}) {
     this.renderer = renderer;
     this.input = input;
     this.onStateChange = onStateChange || (() => {});
+    this.onMissionEnd = onMissionEnd || (() => {});
     this.player = new PlayerBoat();
     this.mission = new MissionSystem();
+    this._missionNotified = false;
 
     this.state = {
       mode: CONFIG.STATES.MENU,
       elapsed: 0,
       fps: 0,
+      level: CONFIG.LEVELS[0],
       player: this.player,
       mission: this.mission,
     };
@@ -51,9 +54,22 @@ export class GameEngine {
     }
   }
 
-  startGame() {
+  startGame(level) {
+    if (level) {
+      this.state.level = level;
+    }
     this.state.mode = CONFIG.STATES.RUNNING;
     this.state.elapsed = 0;
+    this._missionNotified = false;
+    this.player.reset();
+    this.mission.reset(this.state.level);
+    this.onStateChange(this.state);
+  }
+
+  returnToMenu() {
+    this.state.mode = CONFIG.STATES.MENU;
+    this.state.elapsed = 0;
+    this._missionNotified = false;
     this.player.reset();
     this.mission.reset();
     this.onStateChange(this.state);
@@ -71,9 +87,22 @@ export class GameEngine {
 
   _update(dt) {
     if (this.state.mode === CONFIG.STATES.RUNNING) {
-      this.state.elapsed += dt;
-      this.player.update(dt, this.input.getState(), this.state.elapsed, this.renderer.environment);
-      this.mission.update(dt, this.player, this.state.elapsed);
+      if (this.mission.status === "ACTIVE") {
+        this.state.elapsed += dt;
+        this.renderer.environment.updateWeather(dt, this.state.level, this.state.elapsed);
+        this.player.update(
+          dt,
+          this.input.getState(),
+          this.state.elapsed,
+          this.renderer.environment,
+          this.state.level
+        );
+        this.mission.update(dt, this.player, this.state.elapsed);
+      }
+      if (!this._missionNotified && this.mission.status !== "ACTIVE") {
+        this._missionNotified = true;
+        this.onMissionEnd(this.mission.getSummary());
+      }
     }
   }
 

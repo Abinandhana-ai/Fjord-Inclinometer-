@@ -32,6 +32,7 @@ export class Renderer {
     this.environment.render(this.ctx, timeSec);
 
     if (state.mode !== CONFIG.STATES.MENU && state.player) {
+      state.weather = this.environment.weatherState;
       if (state.mission) {
         state.mission.renderTarget(this.ctx, timeSec);
       }

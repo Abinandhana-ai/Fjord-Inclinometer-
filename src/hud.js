@@ -133,10 +133,11 @@ export class NavigationHUD {
     const stabColor =
       stab >= 65 ? CONFIG.THEME.ACCENT_TEAL : stab >= 35 ? CONFIG.THEME.ACCENT_GOLD : "#f87171";
     const stabLabel = stab >= 65 ? "STABLE" : stab >= 35 ? "WARNING" : "CRITICAL";
+    const wx = state.weather || "CALM";
 
     ctx.fillStyle = stabColor;
     ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText(`${levelName} · STAB ${stab}% (${stabLabel})`, 96, 92);
+    ctx.fillText(`${levelName} · STAB ${stab}% · ${wx}`, 96, 92);
 
     ctx.restore();
 
