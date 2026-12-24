@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Fjord Inclinometer — Glacier-Floe Simulation</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
@@ -126,6 +126,46 @@
           <button id="sound-back-btn" class="secondary-btn menu-btn" type="button">Back to Menu</button>
         </div>
       </div>
+
+      <!-- Mission Completion / Failure Overlay -->
+      <div id="mission-end-overlay" class="overlay mission-end-overlay hidden">
+        <div id="mission-complete-card" class="overlay-card mission-card hidden" role="dialog" aria-labelledby="complete-title">
+          <div class="emblem-wrap" aria-hidden="true">
+            <div class="gold-emblem">★</div>
+          </div>
+          <div class="overlay-tag">EXPEDITION COMPLETE</div>
+          <h2 id="complete-title" class="complete-title">MISSION ACCOMPLISHED</h2>
+          <div class="star-row" aria-label="Star Rating">
+            <span id="star-1" class="rating-star">★</span>
+            <span id="star-2" class="rating-star">★</span>
+            <span id="star-3" class="rating-star">★</span>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item"><span>Mission</span><strong>Calm Fjord</strong></div>
+            <div class="stat-item"><span>Destination</span><strong>Research Buoy</strong></div>
+            <div class="stat-item"><span>Status</span><strong id="stat-status">COMPLETED</strong></div>
+            <div class="stat-item"><span>Time</span><strong id="stat-time">0.0s</strong></div>
+            <div class="stat-item"><span>Star Rating</span><strong id="stat-stars">3 / 3</strong></div>
+            <div class="stat-item highlight"><span>Total Points</span><strong id="stat-points">0</strong></div>
+          </div>
+          <div class="mission-actions">
+            <button id="replay-mission-btn" class="primary-btn menu-btn" type="button">REPLAY MISSION</button>
+            <button id="complete-menu-btn" class="secondary-btn menu-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+
+        <div id="mission-fail-card" class="overlay-card mission-card hidden" role="dialog" aria-labelledby="fail-title">
+          <div class="overlay-tag fail-tag">EXPEDITION ALERT</div>
+          <h2 id="fail-title" class="fail-title">MISSION FAILED</h2>
+          <p class="fail-desc">
+            Time expired before reaching the Research Buoy. Adjust your heading and ride the fjord currents to reach the beacon in time.
+          </p>
+          <div class="mission-actions">
+            <button id="retry-mission-btn" class="primary-btn menu-btn" type="button">RETRY</button>
+            <button id="fail-menu-btn" class="secondary-btn menu-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <footer class="controls-bar">
@@ -142,6 +182,6 @@
     </footer>
   </div>
 
-  <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/main.js?v=12"></script>
 </body>
 </html>

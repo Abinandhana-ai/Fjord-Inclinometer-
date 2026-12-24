@@ -8,7 +8,26 @@ const canvas = document.getElementById("fjord-canvas");
 const overlay = document.getElementById("overlay");
 const startBtn = document.getElementById("start-btn");
 const timerReadout = document.getElementById("timer-readout");
+const scoreReadout = document.getElementById("score-readout");
 const statusNote = document.getElementById("status-note");
+
+// Mission completion / failure overlay elements
+const missionEndOverlay = document.getElementById("mission-end-overlay");
+const missionCompleteCard = document.getElementById("mission-complete-card");
+const missionFailCard = document.getElementById("mission-fail-card");
+const statStatus = document.getElementById("stat-status");
+const statTime = document.getElementById("stat-time");
+const statStars = document.getElementById("stat-stars");
+const statPoints = document.getElementById("stat-points");
+const starEls = [
+  document.getElementById("star-1"),
+  document.getElementById("star-2"),
+  document.getElementById("star-3"),
+];
+const replayMissionBtn = document.getElementById("replay-mission-btn");
+const completeMenuBtn = document.getElementById("complete-menu-btn");
+const retryMissionBtn = document.getElementById("retry-mission-btn");
+const failMenuBtn = document.getElementById("fail-menu-btn");
 
 // Menu panels & buttons
 const menuHome = document.getElementById("menu-home");
@@ -98,17 +117,94 @@ const input = new InputManager({
   },
 });
 
+function hideMissionEndOverlay() {
+  missionEndOverlay.classList.add("hidden");
+  missionCompleteCard.classList.add("hidden");
+  missionFailCard.classList.add("hidden");
+}
+
+function animatePointsCount(targetPoints) {
+  const durationMs = 700;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / durationMs);
+    const eased = 1 - Math.pow(1 - t, 3);
+    statPoints.textContent = String(Math.round(targetPoints * eased));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function showMissionEnd(summary) {
+  missionEndOverlay.classList.remove("hidden");
+  if (summary.status === "COMPLETED") {
+    missionFailCard.classList.add("hidden");
+    missionCompleteCard.classList.remove("hidden");
+
+    statStatus.textContent = summary.status;
+    statTime.textContent = `${summary.completionTime.toFixed(1)}s`;
+    statStars.textContent = `${summary.stars} / 3`;
+    scoreReadout.textContent = String(summary.totalPoints);
+    animatePointsCount(summary.totalPoints);
+
+    starEls.forEach((el, idx) => {
+      el.classList.remove("earned");
+      if (idx < summary.stars) {
+        setTimeout(() => el.classList.add("earned"), 220 * (idx + 1));
+      }
+    });
+    sound.playStart();
+  } else {
+    missionCompleteCard.classList.add("hidden");
+    missionFailCard.classList.remove("hidden");
+  }
+}
+
 engine = new GameEngine({
   renderer,
   input,
   onStateChange: (state) => {
     if (state.mode === CONFIG.STATES.RUNNING) {
       overlay.classList.add("hidden");
-      statusNote.textContent = "Phase 1 foundation running. Use A/D or Arrow keys to test input.";
+      hideMissionEndOverlay();
+      scoreReadout.textContent = "0";
+      timerReadout.textContent = "00:00 / 01:00";
+      statPoints.textContent = "0";
+      statTime.textContent = "0.0s";
+      statStars.textContent = "0 / 3";
+      starEls.forEach((el) => el.classList.remove("earned"));
+      statusNote.textContent = "Calm Fjord active: Navigate to the Research Buoy before 60s.";
+    } else if (state.mode === CONFIG.STATES.MENU) {
+      hideMissionEndOverlay();
+      overlay.classList.remove("hidden");
+      showMenuPanel(menuHome);
     } else if (state.mode === CONFIG.STATES.PAUSED) {
       statusNote.textContent = "Simulation paused. Press P or Esc to resume.";
     }
   },
+  onMissionEnd: (summary) => {
+    showMissionEnd(summary);
+  },
+});
+
+replayMissionBtn.addEventListener("click", () => {
+  sound.playStart();
+  engine.startGame();
+});
+
+retryMissionBtn.addEventListener("click", () => {
+  sound.playStart();
+  engine.startGame();
+});
+
+completeMenuBtn.addEventListener("click", () => {
+  sound.playClick();
+  engine.returnToMenu();
+});
+
+failMenuBtn.addEventListener("click", () => {
+  sound.playClick();
+  engine.returnToMenu();
 });
 
 startBtn.addEventListener("click", () => {
