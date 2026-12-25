@@ -25,6 +25,16 @@ export class PlayerBoat {
     this.shakeIntensity = 0;
     this.stability = 100;
     this.tiltDeg = 0;
+    this.ballastOffset = 0;
+    this.dampenerCooldown = 0;
+  }
+
+  dampen() {
+    if (this.dampenerCooldown > 0) return false;
+    this.tiltDeg *= 0.28;
+    this.stability = Math.min(100, this.stability + 18);
+    this.dampenerCooldown = CONFIG.DIFFICULTY.EASY.dampenerCooldownSec;
+    return true;
   }
 
   update(dt, inputState, timeSec = 0, env = null, level = null) {
@@ -159,6 +169,11 @@ export class PlayerBoat {
     if (this.shakeIntensity > 0) {
       this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 3.5);
     }
+    if (this.dampenerCooldown > 0) {
+      this.dampenerCooldown = Math.max(0, this.dampenerCooldown - dt);
+    }
+    const targetBallast = (inputState.right ? 1 : 0) - (inputState.left ? 1 : 0);
+    this.ballastOffset += (targetBallast * 9 - this.ballastOffset) * Math.min(1, 8 * dt);
 
     // Solid iceberg collision detection & smooth resolution
     if (env && typeof env.getObstacles === "function") {
@@ -294,6 +309,10 @@ export class PlayerBoat {
     // Warm cabin window glow
     ctx.fillStyle = CONFIG.THEME.ACCENT_GOLD;
     ctx.fillRect(0, -4, 4, 8);
+
+    // Animated ballast sled on deck
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(-6, this.ballastOffset - 2.5, 6, 5);
 
     // Subtle forward navigation light cone
     const lightGrad = ctx.createLinearGradient(24, 0, 76, 0);

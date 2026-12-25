@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js?v=18";
 import { InputManager } from "./input.js";
 import { Renderer } from "./renderer.js?v=18";
-import { GameEngine } from "./engine.js?v=18";
+import { GameEngine } from "./engine.js?v=27";
 import { SoundManager } from "./audio.js?v=14";
 
 const canvas = document.getElementById("fjord-canvas");
@@ -12,6 +12,8 @@ const scoreReadout = document.getElementById("score-readout");
 const tiltReadout = document.getElementById("tilt-readout");
 const stabilityReadout = document.getElementById("stability-readout");
 const dialNeedle = document.getElementById("dial-needle");
+const dampenerFill = document.getElementById("dampener-fill");
+const dampenerStatus = document.getElementById("dampener-status");
 const statusNote = document.getElementById("status-note");
 const brandBadge = document.querySelector(".brand-badge");
 
@@ -133,8 +135,10 @@ let engine;
 const input = new InputManager({
   onDampen: () => {
     if (engine && engine.state.mode === CONFIG.STATES.RUNNING) {
-      sound.playClick();
-      statusNote.textContent = "Dampener input registered (Phase 1 foundation).";
+      if (engine.player.dampen()) {
+        sound.playClick();
+        statusNote.textContent = "Ballast dampener pulsed! Stability boosted.";
+      }
     }
   },
   onPause: () => {
@@ -374,8 +378,20 @@ setInterval(() => {
       const stab = Math.round(engine.player.stability ?? 100);
       const tilt = engine.player.tiltDeg ?? 0;
       if (stabilityReadout) stabilityReadout.textContent = `${stab}%`;
-      if (tiltReadout) tiltReadout.textContent = `${tilt.toFixed(1)}°`;
+      if (tiltReadout) {
+        tiltReadout.textContent = `${tilt.toFixed(1)}°`;
+        const absTilt = Math.abs(tilt);
+        tiltReadout.style.color =
+          absTilt <= 10 ? "#2dd4bf" : absTilt <= 18 ? "#facc15" : "#f87171";
+      }
       if (dialNeedle) dialNeedle.setAttribute("transform", `rotate(${(tilt * 2.2).toFixed(1)} 90 95)`);
+      if (dampenerFill && dampenerStatus) {
+        const cd = engine.player.dampenerCooldown || 0;
+        const maxCd = CONFIG.DIFFICULTY.EASY.dampenerCooldownSec;
+        const pct = Math.round(((maxCd - cd) / maxCd) * 100);
+        dampenerFill.style.width = `${pct}%`;
+        dampenerStatus.textContent = cd > 0 ? `${cd.toFixed(1)}s` : "READY";
+      }
 
       const inp = input.getState();
       const steering = inp.left || inp.right || inp.up || inp.down;

@@ -29,7 +29,7 @@ export class Renderer {
     const timeSec = state.elapsed || this._bgTime;
 
     this.environment.update(dt);
-    this.environment.render(this.ctx, timeSec);
+    this.environment.render(this.ctx, timeSec, state.level);
 
     if (state.mode !== CONFIG.STATES.MENU && state.player) {
       state.weather = this.environment.weatherState;

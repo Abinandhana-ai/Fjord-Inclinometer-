@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { PlayerBoat } from "./player.js";
+import { PlayerBoat } from "./player.js?v=27";
 import { MissionSystem } from "./mission.js";
 
 /**
