@@ -38,6 +38,9 @@ const missionActions = missionCompleteCard.querySelector(".mission-actions");
 
 let cumulativeScore = 0;
 let transitionIntervalId = null;
+let unlockedLevel = Math.max(1, Number(localStorage.getItem("fjord_unlocked_level")) || 1);
+let bestScores = JSON.parse(localStorage.getItem("fjord_best_scores") || "{}");
+let completedLevels = JSON.parse(localStorage.getItem("fjord_completed_levels") || "{}");
 
 // Menu panels & buttons
 const menuHome = document.getElementById("menu-home");
@@ -71,16 +74,28 @@ function showMenuPanel(panel) {
 function renderLevelList() {
   levelList.innerHTML = "";
   for (const level of CONFIG.LEVELS) {
+    const isUnlocked = level.id <= unlockedLevel;
+    const isCompleted = Boolean(completedLevels[level.id]);
+    const best = bestScores[level.id] || 0;
+    const statusText = isCompleted ? "✓ COMPLETED" : isUnlocked ? "UNLOCKED" : "🔒 LOCKED";
+
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `level-card${level.id === selectedLevel.id ? " selected" : ""}`;
+    btn.disabled = !isUnlocked;
+    btn.className = `level-card${level.id === selectedLevel.id ? " selected" : ""}${
+      !isUnlocked ? " locked" : ""
+    }`;
     btn.dataset.levelId = String(level.id);
     btn.innerHTML = `
       <div>
         <div class="level-card-title">${level.id}. ${level.name}</div>
         <div class="level-card-desc">${level.description}</div>
+        <div class="level-meta">${level.weatherPreview || ""} · Best: ${best}</div>
       </div>
-      <span class="level-badge">${level.difficulty}</span>
+      <div class="level-badges">
+        <span class="level-badge diff-${level.difficulty.toLowerCase()}">${level.difficulty}</span>
+        <span class="level-status-badge">${statusText}</span>
+      </div>
     `;
     levelList.appendChild(btn);
   }
@@ -88,7 +103,7 @@ function renderLevelList() {
 
 levelList.addEventListener("click", (e) => {
   const card = e.target.closest(".level-card");
-  if (!card) return;
+  if (!card || card.disabled) return;
   const id = Number(card.dataset.levelId);
   const level = CONFIG.LEVELS.find((l) => l.id === id);
   if (!level) return;
@@ -176,6 +191,16 @@ function showMissionEnd(summary) {
     cumulativeScore += summary.totalPoints;
     const currentLevel = engine.state.level || CONFIG.LEVELS[0];
     const nextLevel = CONFIG.LEVELS.find((l) => l.id === currentLevel.id + 1);
+
+    completedLevels[currentLevel.id] = true;
+    bestScores[currentLevel.id] = Math.max(bestScores[currentLevel.id] || 0, summary.totalPoints);
+    if (nextLevel && unlockedLevel < nextLevel.id) {
+      unlockedLevel = nextLevel.id;
+    }
+    localStorage.setItem("fjord_completed_levels", JSON.stringify(completedLevels));
+    localStorage.setItem("fjord_best_scores", JSON.stringify(bestScores));
+    localStorage.setItem("fjord_unlocked_level", String(unlockedLevel));
+    renderLevelList();
 
     statStatus.textContent = nextLevel ? "LEVEL COMPLETED" : "ALL LEVELS COMPLETED";
     statTime.textContent = `${summary.completionTime.toFixed(1)}s`;

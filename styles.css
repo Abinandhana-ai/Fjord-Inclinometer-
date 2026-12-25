@@ -646,3 +646,39 @@ kbd {
   font-weight: 700;
   color: var(--accent-teal);
 }
+
+.level-card.locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.level-meta {
+  font-size: 0.72rem;
+  color: var(--accent-teal);
+  margin-top: 4px;
+}
+
+.level-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.level-status-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.level-badge.diff-medium {
+  color: var(--accent-gold);
+  border-color: rgba(250, 204, 21, 0.4);
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.level-badge.diff-hard {
+  color: var(--accent-danger);
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.14);
+}
