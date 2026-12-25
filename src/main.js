@@ -32,6 +32,12 @@ const replayMissionBtn = document.getElementById("replay-mission-btn");
 const completeMenuBtn = document.getElementById("complete-menu-btn");
 const retryMissionBtn = document.getElementById("retry-mission-btn");
 const failMenuBtn = document.getElementById("fail-menu-btn");
+const completeTitle = document.getElementById("complete-title");
+const transitionCountdown = document.getElementById("transition-countdown");
+const missionActions = missionCompleteCard.querySelector(".mission-actions");
+
+let cumulativeScore = 0;
+let transitionIntervalId = null;
 
 // Menu panels & buttons
 const menuHome = document.getElementById("menu-home");
@@ -130,7 +136,19 @@ const input = new InputManager({
   },
 });
 
+function clearLevelTransition() {
+  if (transitionIntervalId !== null) {
+    clearInterval(transitionIntervalId);
+    transitionIntervalId = null;
+  }
+  if (transitionCountdown) {
+    transitionCountdown.classList.add("hidden");
+    transitionCountdown.textContent = "";
+  }
+}
+
 function hideMissionEndOverlay() {
+  clearLevelTransition();
   missionEndOverlay.classList.add("hidden");
   missionCompleteCard.classList.add("hidden");
   missionFailCard.classList.add("hidden");
@@ -149,16 +167,21 @@ function animatePointsCount(targetPoints) {
 }
 
 function showMissionEnd(summary) {
+  clearLevelTransition();
   missionEndOverlay.classList.remove("hidden");
   if (summary.status === "COMPLETED") {
     missionFailCard.classList.add("hidden");
     missionCompleteCard.classList.remove("hidden");
 
-    statStatus.textContent = summary.status;
+    cumulativeScore += summary.totalPoints;
+    const currentLevel = engine.state.level || CONFIG.LEVELS[0];
+    const nextLevel = CONFIG.LEVELS.find((l) => l.id === currentLevel.id + 1);
+
+    statStatus.textContent = nextLevel ? "LEVEL COMPLETED" : "ALL LEVELS COMPLETED";
     statTime.textContent = `${summary.completionTime.toFixed(1)}s`;
     statStars.textContent = `${summary.stars} / 3`;
-    scoreReadout.textContent = String(summary.totalPoints);
-    animatePointsCount(summary.totalPoints);
+    scoreReadout.textContent = String(cumulativeScore);
+    animatePointsCount(cumulativeScore);
 
     starEls.forEach((el, idx) => {
       el.classList.remove("earned");
@@ -168,6 +191,29 @@ function showMissionEnd(summary) {
     });
     sound.updateBoatAudio(0, false);
     sound.playObjectiveComplete();
+
+    if (nextLevel) {
+      completeTitle.textContent = `LEVEL ${currentLevel.id} COMPLETED`;
+      missionActions.classList.add("hidden");
+      let secsLeft = 3;
+      transitionCountdown.classList.remove("hidden");
+      transitionCountdown.textContent = `Starting ${nextLevel.name} in ${secsLeft}s...`;
+      transitionIntervalId = setInterval(() => {
+        secsLeft -= 1;
+        if (secsLeft > 0) {
+          transitionCountdown.textContent = `Starting ${nextLevel.name} in ${secsLeft}s...`;
+        } else {
+          clearLevelTransition();
+          selectedLevel = nextLevel;
+          selectedLevelLabel.textContent = `${nextLevel.id}. ${nextLevel.name}`;
+          engine.startGame(nextLevel);
+        }
+      }, 1000);
+    } else {
+      completeTitle.textContent = "EXPEDITION VICTORY";
+      missionActions.classList.remove("hidden");
+      transitionCountdown.classList.add("hidden");
+    }
   } else {
     missionCompleteCard.classList.add("hidden");
     missionFailCard.classList.remove("hidden");
@@ -211,13 +257,14 @@ engine = new GameEngine({
 });
 
 replayMissionBtn.addEventListener("click", () => {
+  cumulativeScore = 0;
   sound.playStart();
-  engine.startGame();
+  engine.startGame(CONFIG.LEVELS[0]);
 });
 
 retryMissionBtn.addEventListener("click", () => {
   sound.playStart();
-  engine.startGame();
+  engine.startGame(engine.state.level);
 });
 
 completeMenuBtn.addEventListener("click", () => {
@@ -231,6 +278,7 @@ failMenuBtn.addEventListener("click", () => {
 });
 
 startBtn.addEventListener("click", () => {
+  cumulativeScore = 0;
   sound.playStart();
   engine.startGame(selectedLevel);
 });
@@ -293,7 +341,7 @@ setInterval(() => {
     const ss = String(secs % 60).padStart(2, "0");
     timerReadout.textContent = `${mm}:${ss} / 01:00`;
     if (engine.mission.status === "ACTIVE") {
-      scoreReadout.textContent = String(Math.round(engine.mission.progress * 500));
+      scoreReadout.textContent = String(cumulativeScore + Math.round(engine.mission.progress * 500));
       if (engine.mission.checkpointJustCompleted) {
         engine.mission.checkpointJustCompleted = false;
         sound.playStart();

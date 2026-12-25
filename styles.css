@@ -639,3 +639,10 @@ kbd {
 .inclinometer-panel {
   top: 118px;
 }
+
+.transition-countdown {
+  margin: 4px 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent-teal);
+}
